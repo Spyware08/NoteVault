@@ -8,14 +8,14 @@ import {
   Globe,
 } from "lucide-react";
 
-export default function SidebarNavigation() {
-  const [active, setActive] = useState("dashboard");
+const navItems = [
+  { name: "Dashboard", id: "dashboard", icon: LayoutDashboard },
+  { name: "My Notes", id: "my-notes", icon: NotebookPen },
+  { name: "Public Notes", id: "public-notes", icon: Globe },
+];
 
-  const navItems = [
-    { name: "Dashboard", id: "dashboard", icon: LayoutDashboard },
-    { name: "My Notes", id: "my-notes", icon: NotebookPen },
-    { name: "Public Notes", id: "public-notes", icon: Globe },
-  ];
+export default function SidebarNavigation({ onNavigate }) {
+  const [active, setActive] = useState("dashboard");
 
   useEffect(() => {
     const sections = navItems
@@ -52,6 +52,7 @@ export default function SidebarNavigation() {
     });
 
     setActive(id);
+    onNavigate?.();
   };
 
   return (

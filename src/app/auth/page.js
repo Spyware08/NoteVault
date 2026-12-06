@@ -50,39 +50,39 @@ export default function Home() {
       <div className="relative z-10 mx-auto max-w-7xl px-5 sm:px-8">
 
         {/* NAVBAR */}
-        <nav className="flex items-center justify-between border-b border-[#383A3B] py-5">
+        <nav className="flex items-center justify-between gap-3 border-b border-[#383A3B] py-4 sm:py-5">
 
-          <Link href="/" className="flex items-center gap-3">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3">
 
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#A66A35]/40 bg-[#33291F]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#A66A35]/40 bg-[#33291F] sm:h-11 sm:w-11">
               <img
                 src="/icon.png"
                 alt="NoteVault"
-                className="h-9 w-9 object-contain"
+                className="h-8 w-8 object-contain sm:h-9 sm:w-9"
               />
             </div>
 
-            <span className="text-xl font-extrabold tracking-tight">
+            <span className="truncate text-lg font-extrabold tracking-tight sm:text-xl">
               Note<span className="text-[#E88A35]">Vault</span>
             </span>
 
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
 
             <Link
               href="/auth/login"
-              className="hidden rounded-lg border border-[#414141] px-5 py-2.5 text-sm font-semibold text-gray-300 transition hover:border-[#E88A35] hover:text-[#F59B45] sm:block"
+              className="rounded-lg border border-[#414141] px-3 py-2 text-xs font-semibold text-gray-300 transition hover:border-[#E88A35] hover:text-[#F59B45] sm:px-5 sm:py-2.5 sm:text-sm"
             >
               Login
             </Link>
 
             <Link
               href="/auth/signup"
-              className="flex items-center gap-2 rounded-lg bg-[#E88A35] px-4 py-2.5 text-sm font-bold text-[#171717] transition hover:bg-[#F59B45]"
+              className="flex items-center gap-1.5 rounded-lg bg-[#E88A35] px-3.5 py-2 text-xs font-bold text-[#171717] transition hover:bg-[#F59B45] sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm"
             >
               Get Started
-              <ArrowRight size={16} />
+              <ArrowRight size={15} />
             </Link>
 
           </div>
@@ -90,18 +90,18 @@ export default function Home() {
         </nav>
 
         {/* HERO SECTION */}
-<section className="flex min-h-[420px] flex-col items-center justify-center py-10 text-center sm:min-h-[450px]">
+        <section className="flex min-h-[420px] flex-col items-center justify-center py-12 text-center sm:min-h-[460px] sm:py-16">
           {/* LOGO */}
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="mb-6 flex h-24 w-24 items-center justify-center rounded-2xl border border-[#A66A35]/40 bg-[#29251F] shadow-xl shadow-black/30"
+            className="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl border border-[#A66A35]/40 bg-[#29251F] shadow-xl shadow-black/30 sm:h-24 sm:w-24"
           >
             <img
               src="/icon.png"
               alt="NoteVault"
-              className="h-16 w-16 object-contain"
+              className="h-14 w-14 object-contain sm:h-16 sm:w-16"
             />
           </motion.div>
 
@@ -110,10 +110,10 @@ export default function Home() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
-            className="mb-5 flex items-center gap-2 rounded-full border border-[#A66A35]/40 bg-[#33291F]/60 px-4 py-2"
+            className="mb-5 flex items-center gap-2 rounded-full border border-[#A66A35]/40 bg-[#33291F]/60 px-3.5 py-1.5 sm:px-4 sm:py-2"
           >
-            <span className="h-2 w-2 rounded-full bg-[#E88A35]" />
-            <span className="text-xs font-bold tracking-[2px] text-[#F59B45]">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#E88A35]" />
+            <span className="text-[11px] font-bold tracking-[1.5px] text-[#F59B45] sm:text-xs sm:tracking-[2px]">
               YOUR PERSONAL FILE STORAGE
             </span>
           </motion.div>
@@ -123,7 +123,7 @@ export default function Home() {
             initial={{ opacity: 0, y: 25 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="max-w-3xl text-3xl font-extrabold leading-tight tracking-tight sm:text-6xl"
+            className="max-w-3xl text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl"
           >
             Welcome to NoteVault
             <span className="block text-[#E88A35]">
@@ -136,11 +136,10 @@ export default function Home() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="mt-4 max-w-2xl text-base leading-8 text-gray-400 sm:text-lg"
+            className="mt-4 max-w-2xl text-sm leading-7 text-gray-400 sm:text-lg sm:leading-8"
           >
-            Welcome to NoteVault. Capture your ideas, organize your
-            thoughts, attach images, and keep everything organized
-            in one simple workspace.
+            Capture your ideas, organize your thoughts, attach images,
+            and keep everything in one simple, secure workspace.
           </motion.p>
 
           {/* BUTTONS */}
@@ -174,7 +173,7 @@ export default function Home() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.6 }}
-            className="mt-12 flex flex-wrap items-center justify-center gap-6 text-xs text-gray-500"
+            className="mt-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-xs text-gray-500 sm:mt-12 sm:gap-6"
           >
             <span className="flex items-center gap-2">
               <Shield size={14} className="text-[#E88A35]" />

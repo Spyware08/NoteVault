@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { useDispatch } from "react-redux";
@@ -33,6 +33,31 @@ export default function Login() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const googleContainerRef = useRef(null);
+  const [googleBtnWidth, setGoogleBtnWidth] = useState(320);
+
+  useEffect(() => {
+    const el = googleContainerRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      const width = Math.floor(el.getBoundingClientRect().width);
+      if (width > 0) {
+        setGoogleBtnWidth(Math.min(350, Math.max(220, width)));
+      }
+    };
+
+    updateWidth();
+
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(updateWidth);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+
+    window.addEventListener("resize", updateWidth);
+    return () => window.removeEventListener("resize", updateWidth);
+  }, []);
 
   // FORM CHANGE
   const handleChange = (e) => {
@@ -132,23 +157,23 @@ export default function Login() {
 
       {/* ================= HEADER ================= */}
 
-      <header className="relative z-20 flex h-[76px] items-center justify-between border-b border-[#383A3B] bg-[#1C1E1F] px-5 sm:px-10 lg:px-14">
+      <header className="relative z-20 flex h-[76px] items-center justify-between gap-3 border-b border-[#383A3B] bg-[#1C1E1F] px-4 sm:px-10 lg:px-14">
 
         {/* LOGO LEFT */}
         <Link
           href="/"
-          className="flex items-center gap-3"
+          className="flex min-w-0 items-center gap-2.5 sm:gap-3"
         >
 
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#A66A35]/40 bg-[#33291F]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#A66A35]/40 bg-[#33291F] sm:h-11 sm:w-11">
             <img
               src="/icon.png"
               alt="NoteVault"
-              className="h-9 w-9 object-contain"
+              className="h-8 w-8 object-contain sm:h-9 sm:w-9"
             />
           </div>
 
-          <span className="text-2xl font-extrabold tracking-tight">
+          <span className="truncate text-xl font-extrabold tracking-tight sm:text-2xl">
             Note<span className="text-[#E88A35]">Vault</span>
           </span>
 
@@ -157,10 +182,11 @@ export default function Login() {
         {/* BACK BUTTON RIGHT */}
         <Link
           href="/"
-          className="flex items-center gap-2 rounded-lg border border-[#414141] bg-[#252728] px-4 py-2.5 text-sm font-medium text-gray-300 transition hover:border-[#E88A35] hover:text-[#F59B45]"
+          className="flex shrink-0 items-center gap-2 rounded-lg border border-[#414141] bg-[#252728] px-3.5 py-2 text-sm font-medium text-gray-300 transition hover:border-[#E88A35] hover:text-[#F59B45] sm:px-4 sm:py-2.5"
         >
           <ArrowLeft size={16} />
-          Back to Home
+          <span className="hidden sm:inline">Back to Home</span>
+          <span className="sm:hidden">Home</span>
         </Link>
 
       </header>
@@ -197,7 +223,7 @@ export default function Login() {
             <div className="overflow-hidden rounded-2xl border border-[#383A3B] bg-[#202223] shadow-2xl shadow-black/30">
 
               {/* CARD HEADER */}
-              <div className="border-b border-[#383A3B] bg-[#252728] px-5 py-7 text-center">
+              <div className="border-b border-[#383A3B] bg-[#252728] px-5 py-6 text-center sm:py-7">
 
                 <div className="mx-auto mb-2 flex h-16 w-16 items-center justify-center rounded-xl border border-[#A66A35]/40 bg-[#33291F]">
 
@@ -209,7 +235,7 @@ export default function Login() {
 
                 </div>
 
-                <h1 className="text-3xl font-extrabold">
+                <h1 className="text-2xl font-extrabold sm:text-3xl">
                   Welcome{" "}
                   <span className="text-[#E88A35]">
                     Back!
@@ -251,6 +277,7 @@ export default function Login() {
                         onChange={handleChange}
                         placeholder="Enter your email"
                         required
+                        autoComplete="email"
                         className="w-full rounded-lg border border-[#414141] bg-[#252728] py-3.5 pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-[#E88A35] focus:ring-2 focus:ring-[#E88A35]/10"
                       />
 
@@ -279,6 +306,7 @@ export default function Login() {
                         onChange={handleChange}
                         placeholder="Enter your password"
                         required
+                        autoComplete="current-password"
                         className="w-full rounded-lg border border-[#414141] bg-[#252728] py-3.5 pl-12 pr-12 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-[#E88A35] focus:ring-2 focus:ring-[#E88A35]/10"
                       />
 
@@ -331,11 +359,11 @@ export default function Login() {
                 </form>
 
                 {/* DIVIDER */}
-                <div className="my-6 flex items-center gap-4">
+                <div className="my-6 flex items-center gap-3 sm:gap-4">
 
                   <div className="h-px flex-1 bg-[#414141]" />
 
-                  <span className="text-xs tracking-widest text-gray-500">
+                  <span className="whitespace-nowrap text-[11px] tracking-wider text-gray-500 sm:text-xs sm:tracking-widest">
                     OR CONTINUE WITH
                   </span>
 
@@ -344,7 +372,10 @@ export default function Login() {
                 </div>
 
                 {/* GOOGLE LOGIN */}
-                <div className="flex justify-center overflow-hidden">
+                <div
+                  ref={googleContainerRef}
+                  className="flex w-full justify-center overflow-hidden"
+                >
 
                   <GoogleLogin
                     onSuccess={handleGoogleSuccess}
@@ -354,7 +385,7 @@ export default function Login() {
                     theme="filled_black"
                     shape="rectangular"
                     text="continue_with"
-                    width="350"
+                    width={String(googleBtnWidth)}
                   />
 
                 </div>
@@ -362,7 +393,7 @@ export default function Login() {
                 {/* SIGNUP */}
                 <p className="mt-7 text-center text-sm text-gray-500">
 
-                  Don't have an account?{" "}
+                  Don&apos;t have an account?{" "}
 
                   <Link
                     href="/auth/signup"

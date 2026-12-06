@@ -15,12 +15,10 @@ import {
   Search,
   ShieldCheck,
   FileText,
-  LayoutDashboard,
   Globe,
   X,
   ArrowUpRight,
   Menu,
-
 } from "lucide-react";
 import { motion } from "framer-motion";
 import PageWrapper from "@/components/PageWrapper";
@@ -29,7 +27,7 @@ import { setUser } from "@/redux/userSlice";
 import SidebarNavigation from "@/components/SidebarNavigation";
 import toast from "react-hot-toast";
 
-export default function () {
+export default function Dashboard() {
   const router = useRouter();
   const dispatch = useDispatch();
 
@@ -39,9 +37,28 @@ export default function () {
   const [allNotes, setAllNotes] = useState([]);
   const [menuOpenId, setMenuOpenId] = useState(null);
   const [deleteModal, setDeleteModal] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
+
+  // CLOSE CARD MENU ON OUTSIDE CLICK OR ESCAPE
+  useEffect(() => {
+    if (!menuOpenId) return;
+
+    const handleClose = () => setMenuOpenId(null);
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setMenuOpenId(null);
+    };
+
+    window.addEventListener("click", handleClose);
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("click", handleClose);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpenId]);
 
   // FETCH DATA
   useEffect(() => {
@@ -106,7 +123,11 @@ export default function () {
 
   // DELETE NOTE
   const deleteNote = async (id) => {
+    if (deleting) return;
+
     try {
+      setDeleting(true);
+
       const res = await fetch(
         `/api/noteSchema?id=${id}`,
         {
@@ -120,11 +141,16 @@ export default function () {
         setMyNotes((prev) =>
           prev.filter((note) => note._id !== id)
         );
-
+        toast.success("Note deleted successfully");
         setDeleteModal(null);
+      } else {
+        toast.error(data?.message || "Failed to delete note");
       }
     } catch (error) {
       console.error("Delete error:", error);
+      toast.error("Something went wrong");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -195,29 +221,6 @@ export default function () {
     },
   ];
 
-  // SCROLL TO SECTION
-  const scrollToSection = (id) => {
-    document.getElementById(id)?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-
-    setMobileMenu(false);
-  };
-
-  // LOADING
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#151617]">
-        <CircularProgress
-          size={42}
-          thickness={4}
-          sx={{ color: "#F59B45" }}
-        />
-      </div>
-    );
-  }
-
   // NOTE CARD
   const NoteCard = ({
     note,
@@ -232,12 +235,14 @@ export default function () {
         delay: index * 0.04,
       }}
       whileHover={{ y: -4 }}
-      className="group relative overflow-hidden rounded-xl border border-[#383838] bg-[#222425] transition-all duration-300 hover:border-[#A66A35] hover:shadow-lg hover:shadow-black/20"
+      className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-[#383838] bg-[#222425] transition-all duration-300 hover:border-[#A66A35] hover:shadow-lg hover:shadow-black/20"
     >
       {/* THREE DOT MENU */}
       {!isPublic && (
         <div className="absolute right-3 top-3 z-20">
           <button
+            type="button"
+            aria-label="Note options"
             onClick={(e) => {
               e.stopPropagation();
 
@@ -253,8 +258,12 @@ export default function () {
           </button>
 
           {menuOpenId === note._id && (
-            <div className="absolute right-0 mt-2 w-36 overflow-hidden rounded-lg border border-[#414141] bg-[#292B2C] py-1 shadow-xl">
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute right-0 mt-2 w-36 overflow-hidden rounded-lg border border-[#414141] bg-[#292B2C] py-1 shadow-xl"
+            >
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   setDeleteModal(note._id);
@@ -279,10 +288,10 @@ export default function () {
               : `/note/${note._id}`
           )
         }
-        className="cursor-pointer"
+        className="flex flex-1 cursor-pointer flex-col"
       >
         {/* IMAGE */}
-        <div className="relative h-44 overflow-hidden border-b border-[#383838] bg-[#292B2C]">
+        <div className="relative h-44 shrink-0 overflow-hidden border-b border-[#383838] bg-[#292B2C]">
           {note?.images?.length > 0 ? (
             <img
               src={note.images[0].imageBase}
@@ -290,12 +299,15 @@ export default function () {
               className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
             />
           ) : (
-            <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#292B2C] to-[#202122]">
+            <div className="flex h-full flex-col items-center justify-center gap-2.5 bg-gradient-to-br from-[#292B2C] to-[#202122]">
               <FileText
-                size={42}
+                size={38}
                 strokeWidth={1.4}
                 className="text-[#A66A35]"
               />
+              <span className="rounded-md border border-[#3E3A36] bg-[#242627]/90 px-2.5 py-1 text-[11px] font-semibold text-gray-400">
+                Text-Only Note
+              </span>
             </div>
           )}
 
@@ -308,16 +320,16 @@ export default function () {
         </div>
 
         {/* NOTE DETAILS */}
-        <div className="p-4">
+        <div className="flex flex-1 flex-col p-4">
 
           {isPublic && (
-            <p className="mb-2 text-xs font-semibold text-[#F59B45]">
+            <p className="mb-2 truncate text-xs font-semibold text-[#F59B45]">
               By: {note.user?.name || "User"}
             </p>
           )}
 
           <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="line-clamp-1 text-base font-bold text-gray-100 transition group-hover:text-[#F59B45]">
+            <h3 className="line-clamp-1 break-words text-base font-bold text-gray-100 transition group-hover:text-[#F59B45]">
               {note.title || "Untitled Note"}
             </h3>
 
@@ -327,17 +339,24 @@ export default function () {
             />
           </div>
 
-          <p className="line-clamp-3 text-sm leading-6 text-gray-400">
+          <p className="line-clamp-3 break-words text-sm leading-6 text-gray-400">
             {note.note || "No description available."}
           </p>
 
-          {note?.images?.length > 0 && (
-            <div className="mt-4 flex items-center gap-2 border-t border-[#3B3D3E] pt-3 text-xs text-gray-500">
-              <ImageIcon size={14} />
-              {note.images.length} Image
-              {note.images.length > 1 ? "s" : ""}
-            </div>
-          )}
+          <div className="mt-auto flex items-center gap-2 border-t border-[#3B3D3E] pt-3 text-xs text-gray-500">
+            {note?.images?.length > 0 ? (
+              <>
+                <ImageIcon size={14} />
+                {note.images.length} Image
+                {note.images.length > 1 ? "s" : ""}
+              </>
+            ) : (
+              <>
+                <FileText size={14} className="text-[#A66A35]" />
+                Text-Only Note
+              </>
+            )}
+          </div>
 
         </div>
       </div>
@@ -345,22 +364,35 @@ export default function () {
   );
 
   // SIDEBAR
-  const Sidebar = () => (
-    <aside className="flex h-full flex-col border-r border-[#343536] bg-[#1D1F20]">
+  const Sidebar = ({ isMobile = false }) => (
+    <aside className="flex h-full flex-col overflow-y-auto border-r border-[#343536] bg-[#1D1F20]">
 
       {/* BRAND */}
-      <div className="flex h-[76px] items-center gap-3 border-b border-[#343536] px-6">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#292B2C]">
-          <img
-            src="/icon.png"
-            alt="NoteVault"
-            className="h-8 w-8 object-contain"
-          />
+      <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-[#343536] px-6">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#292B2C]">
+            <img
+              src="/icon.png"
+              alt="NoteVault"
+              className="h-8 w-8 object-contain"
+            />
+          </div>
+
+          <h1 className="text-xl font-extrabold tracking-tight text-white">
+            Note<span className="text-[#F59B45]">Vault</span>
+          </h1>
         </div>
 
-        <h1 className="text-xl font-extrabold tracking-tight text-white">
-          Note<span className="text-[#F59B45]">Vault</span>
-        </h1>
+        {isMobile && (
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setMobileMenu(false)}
+            className="rounded-lg border border-[#383A3B] p-1.5 text-gray-400 transition hover:border-[#F59B45] hover:text-white lg:hidden"
+          >
+            <X size={18} />
+          </button>
+        )}
       </div>
 
       {/* USER STATUS */}
@@ -382,7 +414,7 @@ export default function () {
           </span>
 
           <span className="text-xs font-bold text-[#F59B45]">
-            {myNotes.length} Notes
+            {myNotes.length} {myNotes.length === 1 ? "Note" : "Notes"}
           </span>
         </div>
 
@@ -394,12 +426,18 @@ export default function () {
           <span className="text-xs font-semibold text-emerald-400">
             {myNotes.filter(
               (n) => n.images?.length > 0
-            ).length} Notes
+            ).length}{" "}
+            {myNotes.filter((n) => n.images?.length > 0).length === 1
+              ? "Note"
+              : "Notes"}
           </span>
         </div>
 
         <button
-          onClick={() => router.push("/add-note")}
+          onClick={() => {
+            setMobileMenu(false);
+            router.push("/add-note");
+          }}
           className="mt-5 flex w-full items-center justify-center gap-2 rounded-md bg-[#E88A35] py-3 text-sm font-bold text-[#171717] transition hover:bg-[#F59B45]"
         >
           <Plus size={17} />
@@ -414,26 +452,7 @@ export default function () {
           Menu
         </p>
 
-        < SidebarNavigation />
-        {/* <div className="mb-3 mt-9 px-3 text-[10px] font-bold uppercase tracking-[2px] text-gray-600">
-          Account
-        </div>
-
-        <button
-          onClick={() => router.push("/profile")}
-          className="flex w-full items-center gap-3 rounded-md px-4 py-3 text-sm text-gray-400 transition hover:bg-[#292B2C] hover:text-white"
-        >
-          <User size={17} />
-          My Profile
-        </button>
-
-        <button
-          onClick={() => router.push("/settings")}
-          className="flex w-full items-center gap-3 rounded-md px-4 py-3 text-sm text-gray-400 transition hover:bg-[#292B2C] hover:text-white"
-        >
-          <Settings size={17} />
-          Settings
-        </button> */}
+        <SidebarNavigation onNavigate={() => setMobileMenu(false)} />
 
       </div>
 
@@ -484,33 +503,35 @@ export default function () {
           <div className="min-w-0 flex-1">
 
             {/* TOP HEADER */}
-            <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-[#343536] bg-[#1D1F20]/95 px-5 backdrop-blur-xl sm:px-8">
+            <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-3 border-b border-[#343536] bg-[#1D1F20]/95 px-4 backdrop-blur-xl sm:px-8">
 
-              <div className="flex items-center gap-3">
+              <div className="flex min-w-0 items-center gap-3">
 
                 <button
+                  type="button"
+                  aria-label="Open menu"
                   onClick={() => setMobileMenu(!mobileMenu)}
-                  className="rounded-lg border border-[#414141] p-2 text-gray-300 lg:hidden"
+                  className="shrink-0 rounded-lg border border-[#414141] p-2 text-gray-300 transition hover:border-[#E88A35] hover:text-white lg:hidden"
                 >
                   <Menu size={20} />
                 </button>
 
-                <div>
-                  <h2 className="text-base font-bold text-white">
+                <div className="min-w-0">
+                  <h2 className="truncate text-base font-bold text-white">
                     My Workspace
                   </h2>
 
-                  <p className="hidden text-xs text-gray-500 sm:block">
+                  <p className="hidden truncate text-xs text-gray-500 sm:block">
                     Manage your personal notes and ideas
                   </p>
                 </div>
 
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex shrink-0 items-center gap-3">
 
                 <div className="hidden text-right sm:block">
-                  <p className="text-sm font-semibold text-white">
+                  <p className="max-w-[160px] truncate text-sm font-semibold text-white">
                     {user?.name}
                   </p>
 
@@ -519,7 +540,7 @@ export default function () {
                   </p>
                 </div>
 
-                <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#A66A35] bg-[#33291F] font-bold text-[#F59B45]">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#A66A35] bg-[#33291F] font-bold text-[#F59B45]">
                   {user?.name?.charAt(0)?.toUpperCase() || "U"}
                 </div>
 
@@ -531,12 +552,12 @@ export default function () {
               <div className="fixed inset-0 z-50 lg:hidden">
                 <div
                   onClick={() => setMobileMenu(false)}
-                  className="absolute inset-0 bg-black/70"
+                  className="absolute inset-0 bg-black/70 backdrop-blur-xs"
                 />
 
-                <div className="relative h-full w-[270px]">
+                <div className="relative h-full w-[270px] max-w-[85vw]">
                   <div className="h-full">
-                    <Sidebar />
+                    <Sidebar isMobile={true} />
                   </div>
                 </div>
               </div>
@@ -545,7 +566,7 @@ export default function () {
             {/* DASHBOARD CONTENT */}
             <div
               id="dashboard"
-              className="mx-auto max-w-[1600px] p-5 sm:p-8"
+              className="mx-auto max-w-[1600px] p-4 sm:p-8"
             >
 
               {/* PAGE TITLE */}
@@ -559,8 +580,8 @@ export default function () {
                     PERSONAL DASHBOARD
                   </p>
 
-                  <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                    My Portfolio
+                  <h1 className="text-2xl font-bold tracking-tight text-white sm:text-4xl">
+                    Notes Dashboard
                   </h1>
 
                   <p className="mt-2 text-sm text-gray-500">
@@ -570,7 +591,7 @@ export default function () {
 
                 <button
                   onClick={() => router.push("/add-note")}
-                  className="flex items-center justify-center gap-2 rounded-md bg-[#E88A35] px-6 py-3 text-sm font-bold text-[#171717] shadow-lg shadow-orange-950/20 transition hover:bg-[#F59B45]"
+                  className="flex w-full items-center justify-center gap-2 rounded-md bg-[#E88A35] px-6 py-3 text-sm font-bold text-[#171717] shadow-lg shadow-orange-950/20 transition hover:bg-[#F59B45] sm:w-auto"
                 >
                   <Plus size={19} />
                   Create New Note
@@ -579,7 +600,7 @@ export default function () {
               </motion.div>
 
               {/* STATISTICS */}
-              <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
 
                 {stats.map((stat, index) => {
                   const Icon = stat.icon;
@@ -642,10 +663,10 @@ export default function () {
 
                 <div className="flex w-full gap-3 sm:w-auto">
 
-                  <div className="relative flex-1 sm:w-64">
+                  <div className="relative min-w-0 flex-1 sm:w-64">
                     <Search
                       size={17}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
                     />
 
                     <input
@@ -655,16 +676,27 @@ export default function () {
                         setSearch(e.target.value)
                       }
                       placeholder="Search notes..."
-                      className="w-full rounded-md border border-[#414141] bg-[#222425] py-2.5 pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-[#E88A35] focus:ring-2 focus:ring-[#E88A35]/10"
+                      className="w-full rounded-md border border-[#414141] bg-[#222425] py-2.5 pl-10 pr-9 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-[#E88A35] focus:ring-2 focus:ring-[#E88A35]/10"
                     />
+
+                    {search && (
+                      <button
+                        type="button"
+                        aria-label="Clear search"
+                        onClick={() => setSearch("")}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-gray-500 transition hover:text-white"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
                   </div>
 
                   <button
                     onClick={() => router.push("/add-note")}
-                    className="flex items-center gap-2 rounded-md bg-[#E88A35] px-4 py-2.5 text-sm font-bold text-[#171717] transition hover:bg-[#F59B45]"
+                    className="flex shrink-0 items-center gap-2 rounded-md bg-[#E88A35] px-4 py-2.5 text-sm font-bold text-[#171717] transition hover:bg-[#F59B45]"
                   >
                     <Plus size={17} />
-                    <span className="hidden sm:inline">Add</span>
+                    <span>Add</span>
                   </button>
 
                 </div>
@@ -673,7 +705,7 @@ export default function () {
               {/* MY NOTES PANEL */}
               <section className="mb-10 overflow-hidden rounded-lg border border-[#383A3B] bg-[#202223]">
 
-                <div className="flex items-center justify-between border-b border-[#383A3B] bg-[#252728] px-5 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#383A3B] bg-[#252728] px-4 py-4 sm:px-5">
 
                   <div className="flex items-center gap-3">
                     <div className="rounded-md bg-[#392C20] p-2">
@@ -695,16 +727,14 @@ export default function () {
                   </div>
 
                   <span className="rounded-md border border-[#A66A35]/40 bg-[#392C20] px-3 py-1.5 text-xs font-semibold text-[#F59B45]">
-                    {filteredMyNotes.length} Notes
+                    {filteredMyNotes.length}{" "}
+                    {filteredMyNotes.length === 1 ? "Note" : "Notes"}
                   </span>
 
                 </div>
 
-
-                {filteredMyNotes.length === 0 ?
-                  search &&
-                  <div className="p-5">
-
+                <div className="p-4 sm:p-5">
+                  {filteredMyNotes.length === 0 ? (
                     <div className="rounded-md border border-dashed border-[#484848] bg-[#242627] px-5 py-14 text-center">
 
                       <FileText
@@ -713,208 +743,231 @@ export default function () {
                       />
 
                       <h3 className="font-bold text-white">
-
-                        "No matching notes"
-
+                        {search.trim()
+                          ? "No matching notes"
+                          : "No notes found"}
                       </h3>
 
                       <p className="mt-2 text-sm text-gray-500">
-                        "Try a different search keyword."
-
+                        {search.trim()
+                          ? "Try a different search keyword."
+                          : "Create your first note to get started."}
                       </p>
 
+                      {search.trim() ? (
+                        <button
+                          type="button"
+                          onClick={() => setSearch("")}
+                          className="mt-5 rounded-md border border-[#484848] bg-[#2C2E2F] px-5 py-2.5 text-sm font-semibold text-gray-200 transition hover:border-[#E88A35] hover:text-[#F59B45]"
+                        >
+                          Clear Search
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => router.push("/add-note")}
+                          className="mt-5 inline-flex items-center gap-2 rounded-md bg-[#E88A35] px-5 py-2.5 text-sm font-bold text-[#171717] transition hover:bg-[#F59B45]"
+                        >
+                          <Plus size={16} />
+                          Create Note
+                        </button>
+                      )}
 
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                      {filteredMyNotes.map((note, index) => (
+                        <NoteCard
+                          key={note._id}
+                          note={note}
+                          index={index}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
 
+              </section>
+
+              {/* PUBLIC NOTES */}
+              <section
+                id="public-notes"
+                className="mb-10 scroll-mt-24 overflow-hidden rounded-lg border border-[#383A3B] bg-[#202223]"
+              >
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#383A3B] bg-[#252728] px-4 py-4 sm:px-5">
+
+                  <div className="flex items-center gap-3">
+                    <div className="rounded-md bg-[#392C20] p-2">
+                      <Globe
+                        size={18}
+                        className="text-[#F59B45]"
+                      />
+                    </div>
+
+                    <div>
+                      <h3 className="text-sm font-bold text-white">
+                        Explore Public Notes
+                      </h3>
+
+                      <p className="text-[11px] text-gray-500">
+                        Discover content shared by other users
+                      </p>
                     </div>
                   </div>
 
-                  : (
-                    <div className="p-5">
-                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                        {filteredMyNotes.map((note, index) => (
-                          <NoteCard
-                            key={note._id}
-                            note={note}
-                            index={index}
-                          />
-                        ))}
-                      </div>
+                  <span className="rounded-md border border-[#A66A35]/40 bg-[#392C20] px-3 py-1.5 text-xs font-semibold text-[#F59B45]">
+                    {filteredPublicNotes.length}{" "}
+                    {filteredPublicNotes.length === 1 ? "Note" : "Notes"}
+                  </span>
+
+                </div>
+
+                <div className="p-4 sm:p-5">
+
+                  {filteredPublicNotes.length === 0 ? (
+                    <div className="rounded-md border border-dashed border-[#484848] bg-[#242627] px-5 py-12 text-center">
+
+                      <Globe
+                        size={36}
+                        className="mx-auto mb-3 text-[#A66A35]"
+                      />
+
+                      <h3 className="font-bold text-white">
+                        {search.trim()
+                          ? "No matching public notes"
+                          : "No public notes available"}
+                      </h3>
+
+                      <p className="mt-2 text-sm text-gray-500">
+                        {search.trim()
+                          ? "Try a different search keyword."
+                          : "Public notes from other users will appear here."}
+                      </p>
+
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                      {filteredPublicNotes.map((note, index) => (
+                        <NoteCard
+                          key={note._id}
+                          note={note}
+                          index={index}
+                          isPublic={true}
+                        />
+                      ))}
                     </div>
                   )}
 
-       
-          </section>
-
-          {/* PUBLIC NOTES */}
-          <section
-            id="public-notes"
-            className="mb-10 scroll-mt-24 overflow-hidden rounded-lg border border-[#383A3B] bg-[#202223]"
-          >
-
-            <div className="flex items-center justify-between border-b border-[#383A3B] bg-[#252728] px-5 py-4">
-
-              <div className="flex items-center gap-3">
-                <div className="rounded-md bg-[#392C20] p-2">
-                  <Globe
-                    size={18}
-                    className="text-[#F59B45]"
-                  />
                 </div>
+              </section>
 
-                <div>
-                  <h3 className="text-sm font-bold text-white">
-                    Explore Public Notes
-                  </h3>
+              {/* FOOTER */}
+              <footer className="mt-12 border-t border-[#383A3B] pb-5 pt-6">
 
-                  <p className="text-[11px] text-gray-500">
-                    Discover content shared by other users
-                  </p>
-                </div>
-              </div>
+                <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
 
-              <span className="rounded-md border border-[#A66A35]/40 bg-[#392C20] px-3 py-1.5 text-xs font-semibold text-[#F59B45]">
-                {filteredPublicNotes.length} Notes
-              </span>
-
-            </div>
-
-            <div className="p-5">
-
-              {filteredPublicNotes.length === 0 ? (
-                <div className="rounded-md border border-dashed border-[#484848] bg-[#242627] px-5 py-12 text-center">
-
-                  <Globe
-                    size={36}
-                    className="mx-auto mb-3 text-[#A66A35]"
-                  />
-
-                  <h3 className="font-bold text-white">
-                    No public notes available
-                  </h3>
-
-                  <p className="mt-2 text-sm text-gray-500">
-                    Public notes from other users will appear here.
-                  </p>
-
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                  {filteredPublicNotes.map((note, index) => (
-                    <NoteCard
-                      key={note._id}
-                      note={note}
-                      index={index}
-                      isPublic={true}
+                  <div className="flex items-center gap-2">
+                    <img
+                      src="/icon.png"
+                      alt="NoteVault"
+                      className="h-6 w-6 object-contain"
                     />
-                  ))}
+
+                    <span className="text-sm font-bold text-gray-400">
+                      Note<span className="text-[#E88A35]">Vault</span>
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-gray-600">
+                    Organize your thoughts. Save your ideas.
+                  </p>
+
+                  <span className="text-xs text-gray-600">
+                    Built with Next.js ⚡
+                  </span>
+
                 </div>
-              )}
+
+              </footer>
 
             </div>
-          </section>
+          </div>
+        </div>
 
-          {/* FOOTER */}
-          <footer className="mt-12 border-t border-[#383A3B] pt-6 pb-5">
+        {/* DELETE MODAL */}
+        {deleteModal && (
+          <div
+            onClick={() => !deleting && setDeleteModal(null)}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 px-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{
+                opacity: 0,
+                scale: 0.9,
+                y: 15,
+              }}
+              animate={{
+                opacity: 1,
+                scale: 1,
+                y: 0,
+              }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm rounded-xl border border-[#414141] bg-[#242627] p-6 shadow-2xl"
+            >
 
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="mb-5 flex items-center justify-between">
 
-              <div className="flex items-center gap-2">
-                <img
-                  src="/icon.png"
-                  alt="NoteVault"
-                  className="h-6 w-6 object-contain"
-                />
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/10 text-red-400">
+                  <Trash2 size={23} />
+                </div>
 
-                <span className="text-sm font-bold text-gray-400">
-                  Note<span className="text-[#E88A35]">Vault</span>
-                </span>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setDeleteModal(null)}
+                  className="rounded-lg p-2 text-gray-400 transition hover:bg-[#383A3B] hover:text-white disabled:opacity-50"
+                >
+                  <X size={20} />
+                </button>
+
               </div>
 
-              <p className="text-xs text-gray-600">
-                Organize your thoughts. Save your ideas.
+              <h2 className="text-xl font-bold text-white">
+                Delete Note?
+              </h2>
+
+              <p className="mt-2 text-sm leading-6 text-gray-400">
+                Are you sure you want to delete this note?
+                This action cannot be undone.
               </p>
 
-              <span className="text-xs text-gray-600">
-                Built with Next.js ⚡
-              </span>
+              <div className="mt-7 flex justify-end gap-3">
 
-            </div>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setDeleteModal(null)}
+                  className="rounded-md border border-[#484848] px-5 py-2.5 text-sm font-semibold text-gray-300 transition hover:bg-[#383A3B] disabled:opacity-50"
+                >
+                  Cancel
+                </button>
 
-          </footer>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => deleteNote(deleteModal)}
+                  className="flex items-center gap-2 rounded-md bg-red-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {deleting ? "Deleting..." : "Delete"}
+                </button>
 
-        </div>
-      </div>
-    </div>
-
-        {/* DELETE MODAL */ }
-  {
-    deleteModal && (
-      <div
-        onClick={() => setDeleteModal(null)}
-        className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 px-4 backdrop-blur-sm"
-      >
-        <motion.div
-          initial={{
-            opacity: 0,
-            scale: 0.9,
-            y: 15,
-          }}
-          animate={{
-            opacity: 1,
-            scale: 1,
-            y: 0,
-          }}
-          onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-sm rounded-xl border border-[#414141] bg-[#242627] p-6 shadow-2xl"
-        >
-
-          <div className="mb-5 flex items-center justify-between">
-
-            <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/10 text-red-400">
-              <Trash2 size={23} />
-            </div>
-
-            <button
-              onClick={() => setDeleteModal(null)}
-              className="rounded-lg p-2 text-gray-400 transition hover:bg-[#383A3B] hover:text-white"
-            >
-              <X size={20} />
-            </button>
-
+              </div>
+            </motion.div>
           </div>
+        )}
 
-          <h2 className="text-xl font-bold text-white">
-            Delete Note?
-          </h2>
-
-          <p className="mt-2 text-sm leading-6 text-gray-400">
-            Are you sure you want to delete this note?
-            This action cannot be undone.
-          </p>
-
-          <div className="mt-7 flex justify-end gap-3">
-
-            <button
-              onClick={() => setDeleteModal(null)}
-              className="rounded-md border border-[#484848] px-5 py-2.5 text-sm font-semibold text-gray-300 transition hover:bg-[#383A3B]"
-            >
-              Cancel
-            </button>
-
-            <button
-              onClick={() => deleteNote(deleteModal)}
-              className="rounded-md bg-red-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-600"
-            >
-              Delete
-            </button>
-
-          </div>
-        </motion.div>
-      </div>
-    )
-  }
-
-      </main >
-    </PageWrapper >
+      </main>
+    </PageWrapper>
   );
 }

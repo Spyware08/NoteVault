@@ -83,23 +83,23 @@ export default function Signup() {
 
       {/* ================= HEADER ================= */}
 
-      <header className="relative z-20 flex h-[76px] items-center justify-between border-b border-[#383A3B] bg-[#1C1E1F] px-5 sm:px-10 lg:px-14">
+      <header className="relative z-20 flex h-[76px] items-center justify-between gap-3 border-b border-[#383A3B] bg-[#1C1E1F] px-4 sm:px-10 lg:px-14">
 
         {/* LOGO LEFT */}
         <Link
           href="/"
-          className="flex items-center gap-3"
+          className="flex min-w-0 items-center gap-2.5 sm:gap-3"
         >
 
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#A66A35]/40 bg-[#33291F]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#A66A35]/40 bg-[#33291F] sm:h-11 sm:w-11">
             <img
               src="/icon.png"
               alt="NoteVault"
-              className="h-9 w-9 object-contain"
+              className="h-8 w-8 object-contain sm:h-9 sm:w-9"
             />
           </div>
 
-          <span className="text-2xl font-extrabold tracking-tight">
+          <span className="truncate text-xl font-extrabold tracking-tight sm:text-2xl">
             Note<span className="text-[#E88A35]">Vault</span>
           </span>
 
@@ -108,10 +108,11 @@ export default function Signup() {
         {/* BACK BUTTON RIGHT */}
         <Link
           href="/"
-          className="flex items-center gap-2 rounded-lg border border-[#414141] bg-[#252728] px-4 py-2.5 text-sm font-medium text-gray-300 transition hover:border-[#E88A35] hover:text-[#F59B45]"
+          className="flex shrink-0 items-center gap-2 rounded-lg border border-[#414141] bg-[#252728] px-3.5 py-2 text-sm font-medium text-gray-300 transition hover:border-[#E88A35] hover:text-[#F59B45] sm:px-4 sm:py-2.5"
         >
           <ArrowLeft size={16} />
-          Back to Home
+          <span className="hidden sm:inline">Back to Home</span>
+          <span className="sm:hidden">Home</span>
         </Link>
 
       </header>
@@ -151,7 +152,7 @@ export default function Signup() {
             <div className="overflow-hidden rounded-2xl border border-[#383A3B] bg-[#202223] shadow-2xl shadow-black/30">
 
               {/* CARD HEADER */}
-              <div className="border-b border-[#383A3B] bg-[#252728] px-7 py-7 text-center">
+              <div className="border-b border-[#383A3B] bg-[#252728] px-5 py-6 text-center sm:px-7 sm:py-7">
 
                 <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl border border-[#A66A35]/40 bg-[#33291F]">
 
@@ -163,7 +164,7 @@ export default function Signup() {
 
                 </div>
 
-                <h1 className="text-3xl font-extrabold">
+                <h1 className="text-2xl font-extrabold sm:text-3xl">
                   Create Your{" "}
                   <span className="text-[#E88A35]">
                     Account

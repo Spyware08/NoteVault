@@ -84,10 +84,10 @@ export default function AddNote() {
       return;
     }
 
+    const loadingToast = toast.loading("Uploading note...");
+
     try {
       setSubmitting(true);
-
-      const loadingToast = toast.loading("Uploading note...");
 
       const formData = new FormData();
 
@@ -109,18 +109,17 @@ export default function AddNote() {
 
       const data = await res.json();
 
-      toast.dismiss(loadingToast);
-
       if (data.success) {
         toast.success("Note added successfully 🎉");
         router.push("/");
       } else {
-        toast.error("Failed to add note");
+        toast.error(data?.message || "Failed to add note");
       }
     } catch (err) {
       console.log(err);
       toast.error("Something went wrong");
     } finally {
+      toast.dismiss(loadingToast);
       setSubmitting(false);
     }
   };
@@ -130,11 +129,11 @@ export default function AddNote() {
       <main className="min-h-screen bg-[#171819] text-white">
 
         {/* TOP NAVBAR */}
-        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-[#343536] bg-[#1D1F20]/95 px-5 backdrop-blur-xl sm:px-8">
+        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-3 border-b border-[#343536] bg-[#1D1F20]/95 px-4 backdrop-blur-xl sm:px-8">
 
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
 
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#A66A35]/40 bg-[#33291F]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#A66A35]/40 bg-[#33291F]">
               <img
                 src="/icon.png"
                 alt="NoteVault"
@@ -142,7 +141,7 @@ export default function AddNote() {
               />
             </div>
 
-            <h1 className="text-xl font-extrabold tracking-tight">
+            <h1 className="truncate text-lg font-extrabold tracking-tight sm:text-xl">
               Note<span className="text-[#E88A35]">Vault</span>
             </h1>
 
@@ -150,7 +149,7 @@ export default function AddNote() {
 
           <button
             onClick={() => router.push("/")}
-            className="flex items-center gap-2 rounded-md border border-[#414141] bg-[#252728] px-4 py-2.5 text-sm font-medium text-gray-300 transition hover:border-[#E88A35] hover:text-[#F59B45]"
+            className="flex shrink-0 items-center gap-2 rounded-md border border-[#414141] bg-[#252728] px-3.5 py-2 text-sm font-medium text-gray-300 transition hover:border-[#E88A35] hover:text-[#F59B45] sm:px-4 sm:py-2.5"
           >
             <ArrowLeft size={17} />
             <span className="hidden sm:inline">Back to Dashboard</span>
@@ -169,7 +168,7 @@ export default function AddNote() {
               PERSONAL WORKSPACE
             </p>
 
-            <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            <h2 className="text-2xl font-bold tracking-tight text-white sm:text-4xl">
               Create New Note
             </h2>
 
@@ -184,7 +183,7 @@ export default function AddNote() {
           <div className="overflow-hidden rounded-xl border border-[#383A3B] bg-[#202223] shadow-2xl shadow-black/20">
 
             {/* FORM HEADER */}
-            <div className="flex items-center justify-between border-b border-[#383A3B] bg-[#252728] px-5 py-5 sm:px-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#383A3B] bg-[#252728] px-5 py-5 sm:px-7">
 
               <div className="flex items-center gap-3">
 
@@ -278,16 +277,16 @@ export default function AddNote() {
               {/* VISIBILITY SECTION */}
               <div className="rounded-lg border border-[#414141] bg-[#252728] p-4 sm:p-5">
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center justify-between gap-3">
 
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#392C20]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#392C20]">
                     <Lock
                       size={19}
                       className="text-[#F59B45]"
                     />
                   </div>
 
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <h4 className="text-sm font-bold text-white">
                       Note Privacy
                     </h4>
@@ -297,7 +296,7 @@ export default function AddNote() {
                     </p>
                   </div>
 
-                  <label className="relative inline-flex cursor-pointer items-center">
+                  <label className="relative inline-flex shrink-0 cursor-pointer items-center">
 
                     <input
                       type="checkbox"
@@ -356,7 +355,7 @@ export default function AddNote() {
               {/* IMAGE UPLOAD SECTION */}
               <div className="space-y-4">
 
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
 
                   <div>
                     <label className="flex items-center gap-2 text-sm font-semibold text-gray-200">
@@ -372,7 +371,7 @@ export default function AddNote() {
                     </p>
                   </div>
 
-                  <span className="rounded-md border border-[#414141] bg-[#252728] px-3 py-1 text-xs text-gray-400">
+                  <span className="shrink-0 rounded-md border border-[#414141] bg-[#252728] px-3 py-1 text-xs text-gray-400">
                     {images.filter(Boolean).length} Selected
                   </span>
 
