@@ -1,19 +1,13 @@
 import { NextResponse } from "next/server";
+import { clearAuthCookie } from "@/lib/authCookie";
 
-export async function POST() {
+export async function POST(req) {
   const response = NextResponse.json({
     success: true,
     message: "Logout successful",
   });
 
-  response.cookies.set("token", "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 0,
-    expires: new Date(0),
-    path: "/",
-  });
+  clearAuthCookie(response, req);
 
   return response;
 }

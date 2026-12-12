@@ -4,6 +4,7 @@ import connectDB from "@/lib/mongoose";
 import User from "@/models/user";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { setAuthCookie } from "@/lib/authCookie";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -77,13 +78,7 @@ export async function POST(req) {
       { status: 200 }
     );
 
-    response.cookies.set("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24,
-      path: "/",
-    });
+    setAuthCookie(response, req, token);
 
     return response;
 

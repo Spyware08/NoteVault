@@ -13,6 +13,12 @@ const userSlice = createSlice({
       state.user = action.payload;
     },
 
+    resolveUser: (state, action) => {
+      if (state.user === undefined) {
+        state.user = action.payload ?? null;
+      }
+    },
+
     logoutUser: (state) => {
       state.user = null;
     }
@@ -20,6 +26,6 @@ const userSlice = createSlice({
   }
 });
 
-export const { setUser, logoutUser } = userSlice.actions;
+export const { setUser, resolveUser, logoutUser } = userSlice.actions;
 
 export default userSlice.reducer;

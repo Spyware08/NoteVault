@@ -52,7 +52,7 @@ export default function Home() {
         {/* NAVBAR */}
         <nav className="flex items-center justify-between gap-3 border-b border-[#383A3B] py-4 sm:py-5">
 
-          <Link href="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <Link href="/" prefetch={false} className="flex min-w-0 items-center gap-2.5 sm:gap-3">
 
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#A66A35]/40 bg-[#33291F] sm:h-11 sm:w-11">
               <img

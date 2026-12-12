@@ -88,6 +88,7 @@ export default function Signup() {
         {/* LOGO LEFT */}
         <Link
           href="/"
+          prefetch={false}
           className="flex min-w-0 items-center gap-2.5 sm:gap-3"
         >
 
@@ -108,6 +109,7 @@ export default function Signup() {
         {/* BACK BUTTON RIGHT */}
         <Link
           href="/"
+          prefetch={false}
           className="flex shrink-0 items-center gap-2 rounded-lg border border-[#414141] bg-[#252728] px-3.5 py-2 text-sm font-medium text-gray-300 transition hover:border-[#E88A35] hover:text-[#F59B45] sm:px-4 sm:py-2.5"
         >
           <ArrowLeft size={16} />

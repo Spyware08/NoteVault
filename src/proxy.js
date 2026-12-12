@@ -8,8 +8,19 @@ export function proxy(request) {
   const token = request.cookies.get("token")?.value;
   const { pathname } = request.nextUrl;
 
-  // Allow authentication pages
+  // Allow authentication pages; redirect already-authenticated users to "/"
   if (pathname.startsWith("/auth")) {
+    if (token && JWT_SECRET) {
+      try {
+        jwt.verify(token, JWT_SECRET);
+        return NextResponse.redirect(new URL("/", request.url));
+      } catch {
+        const response = NextResponse.next();
+        response.cookies.delete("token");
+        return response;
+      }
+    }
+
     return NextResponse.next();
   }
 

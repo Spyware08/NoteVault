@@ -4,6 +4,7 @@ import { OAuth2Client } from "google-auth-library";
 import connectDB from "@/lib/mongoose";
 import User from "@/models/user";
 import jwt from "jsonwebtoken";
+import { setAuthCookie } from "@/lib/authCookie";
 
 const client = new OAuth2Client(
   process.env.GOOGLE_CLIENT_ID
@@ -104,13 +105,7 @@ export async function POST(req) {
     );
 
     // Set HTTP-only authentication cookie
-    response.cookies.set("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24,
-      path: "/",
-    });
+    setAuthCookie(response, req, token);
 
     return response;
 
