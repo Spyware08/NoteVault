@@ -11,34 +11,76 @@ const client = new OAuth2Client(
 );
 
 const JWT_SECRET = process.env.JWT_SECRET;
+const GOOGLE_CLIENT_ID =
+  process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+
+/**
+ * Verifies either a GIS ID token (`credential`) or OAuth2 access token (`accessToken`)
+ * against the configured Google OAuth client and returns normalized profile fields.
+ */
+async function verifyGoogleToken({ credential, accessToken }) {
+  if (credential) {
+    const ticket = await client.verifyIdToken({
+      idToken: credential,
+      audience: GOOGLE_CLIENT_ID,
+    });
+
+    return ticket.getPayload();
+  }
+
+  const tokenInfo = await client.getTokenInfo(accessToken);
+  if (
+    !tokenInfo ||
+    (tokenInfo.aud !== GOOGLE_CLIENT_ID && tokenInfo.azp !== GOOGLE_CLIENT_ID)
+  ) {
+    throw new Error("Google token client mismatch");
+  }
+
+  const userInfoRes = await fetch(
+    "https://www.googleapis.com/oauth2/v3/userinfo",
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
+
+  if (!userInfoRes.ok) {
+    throw new Error("Failed to fetch Google profile");
+  }
+
+  const userInfo = await userInfoRes.json();
+
+  return {
+    sub: userInfo.sub || tokenInfo.sub,
+    email: userInfo.email,
+    email_verified: userInfo.email_verified,
+    name: userInfo.name,
+    picture: userInfo.picture,
+  };
+}
 
 export async function POST(req) {
   try {
-    const { credential } = await req.json();
+    const { credential, accessToken } = await req.json();
 
-    if (!credential) {
+    if (!credential && !accessToken) {
       return NextResponse.json(
         { message: "Google credential is required" },
         { status: 400 }
       );
     }
 
-    if (!process.env.GOOGLE_CLIENT_ID || !JWT_SECRET) {
+    if (!GOOGLE_CLIENT_ID || !JWT_SECRET) {
       return NextResponse.json(
         { message: "Authentication configuration missing" },
         { status: 500 }
       );
     }
 
-    // Verify Google ID token
-    const ticket = await client.verifyIdToken({
-      idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
+    const payload = await verifyGoogleToken({ credential, accessToken });
 
-    const payload = ticket.getPayload();
-
-    if (!payload || !payload.email || !payload.email_verified) {
+    if (!payload || !payload.sub || !payload.email || !payload.email_verified) {
       return NextResponse.json(
         { message: "Google email is not verified" },
         { status: 401 }

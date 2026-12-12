@@ -1,8 +1,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import toast from "react-hot-toast";
 import { useDispatch } from "react-redux";
 import { setUser } from "@/redux/userSlice";
@@ -19,11 +18,10 @@ import {
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { GoogleLogin } from "@react-oauth/google";
+import { useGoogleLogin, useGoogleOAuth } from "@react-oauth/google";
 import AuthLeftPanel from "@/components/auth/AuthLeftPanel";
 
 export default function Login() {
-  const router = useRouter();
   const dispatch = useDispatch();
 
   const [form, setForm] = useState({
@@ -33,31 +31,8 @@ export default function Login() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const googleContainerRef = useRef(null);
-  const [googleBtnWidth, setGoogleBtnWidth] = useState(320);
-
-  useEffect(() => {
-    const el = googleContainerRef.current;
-    if (!el) return;
-
-    const updateWidth = () => {
-      const width = Math.floor(el.getBoundingClientRect().width);
-      if (width > 0) {
-        setGoogleBtnWidth(Math.min(350, Math.max(220, width)));
-      }
-    };
-
-    updateWidth();
-
-    if (typeof ResizeObserver !== "undefined") {
-      const observer = new ResizeObserver(updateWidth);
-      observer.observe(el);
-      return () => observer.disconnect();
-    }
-
-    window.addEventListener("resize", updateWidth);
-    return () => window.removeEventListener("resize", updateWidth);
-  }, []);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const { scriptLoadedSuccessfully } = useGoogleOAuth();
 
   // FORM CHANGE
   const handleChange = (e) => {
@@ -106,7 +81,7 @@ export default function Login() {
   };
 
   // GOOGLE LOGIN
-  const handleGoogleSuccess = async (credentialResponse) => {
+  const handleGoogleSuccess = async (tokenResponse) => {
     const loadingToast = toast.loading(
       "Verifying Google account..."
     );
@@ -118,7 +93,7 @@ export default function Login() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          credential: credentialResponse.credential,
+          accessToken: tokenResponse.access_token,
         }),
       });
 
@@ -139,17 +114,55 @@ export default function Login() {
       toast.error("Something went wrong with Google login");
     } finally {
       toast.dismiss(loadingToast);
+      setGoogleLoading(false);
     }
   };
 
   // GOOGLE ERROR
-  const handleGoogleError = () => {
+  const handleGoogleError = (message) => {
+    setGoogleLoading(false);
     toast.error(
-      "Google login failed. Please check your browser popup and tracking protection settings.",
+      message ||
+        "Google login failed. Please check your browser popup and tracking protection settings.",
       {
         duration: 7000,
       }
     );
+  };
+
+  const loginWithGoogle = useGoogleLogin({
+    flow: "implicit",
+    scope: "openid profile email",
+    onSuccess: handleGoogleSuccess,
+    onError: (err) => {
+      console.error("Google OAuth error:", err);
+      handleGoogleError(err?.error_description || "Google login failed.");
+    },
+    onNonOAuthError: (nonOAuthError) => {
+      if (nonOAuthError?.type === "popup_failed_to_open") {
+        handleGoogleError(
+          "Google login popup was blocked by your browser. Please allow popups for this site and try again."
+        );
+      } else if (nonOAuthError?.type === "popup_closed") {
+        setGoogleLoading(false);
+      } else {
+        handleGoogleError();
+      }
+    },
+  });
+
+  const handleGoogleClick = () => {
+    if (googleLoading || loading) return;
+
+    if (!scriptLoadedSuccessfully) {
+      toast.error(
+        "Google Sign-In failed to load. Please disable tracking blockers for accounts.google.com and refresh."
+      );
+      return;
+    }
+
+    setGoogleLoading(true);
+    loginWithGoogle({ prompt: "select_account" });
   };
 
   return (
@@ -374,23 +387,46 @@ export default function Login() {
                 </div>
 
                 {/* GOOGLE LOGIN */}
-                <div
-                  ref={googleContainerRef}
-                  className="flex w-full justify-center overflow-hidden"
+                <button
+                  type="button"
+                  onClick={handleGoogleClick}
+                  disabled={googleLoading || loading}
+                  className="flex w-full items-center justify-center gap-3 rounded-lg border border-[#414141] bg-[#252728] py-3.5 text-sm font-semibold text-white transition hover:border-[#E88A35] hover:bg-[#2C2E30] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-
-                  <GoogleLogin
-                    onSuccess={handleGoogleSuccess}
-                    onError={handleGoogleError}
-                    ux_mode="popup"
-                    useOneTap={false}
-                    theme="filled_black"
-                    shape="rectangular"
-                    text="continue_with"
-                    width={String(googleBtnWidth)}
-                  />
-
-                </div>
+                  {googleLoading ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                      Connecting to Google...
+                    </>
+                  ) : (
+                    <>
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          fill="#4285F4"
+                          d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                        />
+                      </svg>
+                      Continue with Google
+                    </>
+                  )}
+                </button>
 
                 {/* SIGNUP */}
                 <p className="mt-7 text-center text-sm text-gray-500">
